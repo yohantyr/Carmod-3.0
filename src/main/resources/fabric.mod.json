@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "carmod",
+  "version": "${version}",
+  "name": "Car Mod",
+  "description": "A drivable hypercar modelled on the Lamborghini Terzo Millennio concept.",
+  "authors": ["You"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.example.carmod.CarMod"],
+    "client": ["com.example.carmod.client.CarModClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

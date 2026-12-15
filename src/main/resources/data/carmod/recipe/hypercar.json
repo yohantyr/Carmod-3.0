@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "D": "minecraft:diamond",
+    "N": "minecraft:netherite_ingot",
+    "R": "minecraft:redstone",
+    "C": "minecraft:coal"
+  },
+  "pattern": [
+    "DDD",
+    "NRN",
+    "C C"
+  ],
+  "result": {
+    "id": "carmod:hypercar",
+    "count": 1
+  }
+}
