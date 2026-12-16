@@ -17,8 +17,8 @@ public final class ModEntities {
 		BuiltInRegistries.ENTITY_TYPE,
 		CAR_ID,
 		EntityType.Builder.of(CarEntity::new, MobCategory.MISC)
-			.sized(2.0f, 1.2f)
-			.passengerAttachments(0.5f)
+			.sized(2.8f, 1.5f)
+			.passengerAttachments(-0.1f)
 			.clientTrackingRange(10)
 			.updateInterval(1)
 			.build(ResourceKey.create(Registries.ENTITY_TYPE, CAR_ID))

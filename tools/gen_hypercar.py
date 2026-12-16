@@ -16,10 +16,10 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 # ------------------------------------------------------------------ settings
-CANOPY = True        # True = closed glass canopy.  False = open cockpit (driver visible)
+CANOPY = False       # True = closed glass canopy.  False = open cockpit (driver visible)
 S = 4                # texture pixels per model unit (declared atlas 512 -> file 2048)
-TW = TH = 768
-K = 1.6
+TW = TH = 512
+K = 2.2
 ART = 8              # art-canvas pixels per model unit
 SS = 2               # supersampling for art canvases
 
@@ -34,7 +34,7 @@ ORANGE = (238, 120, 22)
 RED = (255, 32, 26)
 
 # ------------------------------------------------------------------ design curves (design units)
-Z0, Z1, T = -24.0, 24.0, 0.25
+Z0, Z1, T = -24.0, 24.0, 0.5
 TOP = [(-24, 3.2), (-21, 4.4), (-15, 6.0), (-8, 6.6), (-6, 6.8), (0.5, 10.4), (9, 10.9),
        (14, 9.8), (19, 8.5), (24, 7.0)]
 HW = [(-24, 9.6), (-19, 10.4), (-11, 10.6), (16, 10.6), (22, 9.8), (24, 9.0)]
@@ -101,7 +101,7 @@ def slice_boxes(z0, z1):
     if tiers:
         # greenhouse with tumblehome: many thin tiers that narrow along an ellipse toward the roof
         hh = top - BELT
-        n = max(1, int(math.ceil(hh / 0.3)))
+        n = max(1, int(math.ceil(hh / 0.6)))
         for i in range(n):
             sfrac = (i + 0.5) / n
             w = ROOFW + (T1W - ROOFW) * math.sqrt(max(0.0, 1 - sfrac ** 2))
@@ -332,11 +332,12 @@ def build_top_art():
     arr[ys0:ys1, xs0:xs1, 2] = 34 + c
     im = Image.fromarray(arr, "RGBA")
     d = ImageDraw.Draw(im)
-    zz = 9.5  # rear engine-cover louvers
-    while zz < 24:
-        d.rectangle([ta_x(-8.2), ta_z(zz), ta_x(8.2), ta_z(zz + 0.45)], fill=(8, 8, 10, 255))
-        d.rectangle([ta_x(-8.2), ta_z(zz + 0.45), ta_x(8.2), ta_z(zz + 0.62)], fill=(88, 92, 100, 255))
-        zz += 1.1
+    # rear engine cover: smooth carbon with a centre spine and two big vents (no stripes -> no "slab" look)
+    d.rectangle([ta_x(-8.2), ta_z(9.5), ta_x(8.2), ta_z(24)], fill=(34, 36, 40, 255))
+    d.line([(ta_x(0), ta_z(9.5)), (ta_x(0), ta_z(24))], fill=(14, 15, 18, 255), width=max(2, int(0.2 * K * ART * SS)))
+    for s_ in (-1, 1):
+        pts = [(ta_x(s_ * 2.0), ta_z(12.5)), (ta_x(s_ * 6.2), ta_z(12.0)), (ta_x(s_ * 6.4), ta_z(19.5)), (ta_x(s_ * 2.2), ta_z(20.2))]
+        d.polygon(pts, fill=(8, 8, 10, 255), outline=(*ORANGE, 255))
     return im.resize((TWID, THGT), Image.LANCZOS)
 
 
@@ -364,6 +365,13 @@ def crop_top(xa, xb, z0, z1, w, h):
     ix0, iy0 = int(round(x0)), int(round(y0))
     c = TOP_ART.crop((ix0, iy0, max(int(round(x1)), ix0 + 1), max(int(round(y1)), iy0 + 1)))
     return c.resize((w, h), Image.LANCZOS).transpose(Image.FLIP_TOP_BOTTOM)  # rect has front at the bottom
+
+
+def riser_face(bx, w, h):
+    im = crop_top(bx["x0"], bx["x1"], bx["z0"], bx["z1"], w, h)
+    a = np.array(im, np.float32)
+    a[..., :3] *= 1.25
+    return to_img(a)
 
 
 def body_face(w, h):
@@ -466,14 +474,12 @@ for p in parts:
             if bx["z0"] <= Z0 + 1e-6:
                 im = nose_face("core" if kind == "core" else ("plain" if kind[:2] in ("ch", "cu") else "side"), w, h)
             else:
-                im = body_face(w, h)
+                im = riser_face(bx, w, h)
         else:  # south
             if bx["z1"] >= Z1 - 1e-6:
                 im = tail_face("core" if kind == "core" else ("plain" if kind[:2] in ("ch", "cu") else "side"), w, h)
-            elif (kind.startswith("tier") or kind == "roof") and bx["z1"] > 9.0:
-                im = louver_face(w, h)
             else:
-                im = body_face(w, h)
+                im = riser_face(bx, w, h)
         put(im, fx, fy)
 
 
@@ -569,6 +575,7 @@ for p in parts:
         f'\t\troot.addOrReplaceChild("{p["name"]}", CubeListBuilder.create().texOffs({r["u"]}, {r["v"]})'
         f'.addBox({f(-w / 2)}, {f(-h / 2)}, {f(-d / 2)}, {f(w)}, {f(h)}, {f(d)}), '
         f'PartPose.offset({f(cx)}, {f(24 - ch)}, {f(cz)}));')
+COCKPIT_Z = 5.25 * K / 16.0
 CHUNK = 60  # parts per method: the JVM limits one method to 64 KB of bytecode ("code too large")
 body_chunks = [lines[i:i + CHUNK] for i in range(0, len(lines), CHUNK)]
 body_methods = "\n\n".join(
@@ -617,6 +624,9 @@ import net.minecraft.util.Mth;
  * Parts are split across many small methods because the JVM limits one method to 64 KB.
  */
 public class HypercarModel extends EntityModel<CarRenderState> {{
+	/** How far (blocks) the renderer shifts the model forward so the cockpit sits on the entity origin. */
+	public static final float COCKPIT_Z_BLOCKS = {COCKPIT_Z:.4f}F;
+
 	public static final ModelLayerLocation LAYER = new ModelLayerLocation(CarMod.id("hypercar"), "main");
 
 	private final ModelPart[] wheels;
@@ -717,7 +727,9 @@ def render(yaw_deg, pitch_deg, size=(900, 520), scale=9.0, cy=0.58, cx=0.5, bg=(
                 scr.append((W * cx + x1 * scale, H * cy - y2 * scale))
                 dep.append(z2)
             lam = max(0.0, float(-np.dot(nw, light)))
-            polys.append((sum(dep) / 4, scr, uv, 0.5 + 0.5 * lam))
+            l1 = abs(nw[0]) + abs(nw[1]) + abs(nw[2])
+            mc = (0.6 * abs(nw[0]) + (1.0 if nw[1] < 0 else 0.5) * abs(nw[1]) + 0.8 * abs(nw[2])) / max(l1, 1e-6)  # Minecraft entity face shading
+            polys.append((sum(dep) / 4, scr, uv, mc))
     polys.sort(key=lambda t: -t[0])
     out = Image.new("RGBA", (W, H), bg)
     for _, scr, uv, k in polys:
@@ -737,7 +749,7 @@ def render(yaw_deg, pitch_deg, size=(900, 520), scale=9.0, cy=0.58, cx=0.5, bg=(
         ImageDraw.Draw(m).polygon([(q[0] - bx0, q[1] - by0) for q in scr], fill=255)
         r_, g_, b_, a_ = tile.split()
         a_ = Image.fromarray((np.array(a_, np.float32) * np.array(m, np.float32) / 255).astype(np.uint8))
-        rgb = Image.merge("RGB", (r_, g_, b_)).point(lambda v: int(min(255, v * k * 1.25 + 6)))
+        rgb = Image.merge("RGB", (r_, g_, b_)).point(lambda v: int(min(255, v * k * 1.15 + 4)))
         out.paste(rgb, (bx0, by0), a_)
     return out if bg[3] == 0 else out.convert("RGB")
 

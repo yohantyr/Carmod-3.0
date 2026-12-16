@@ -29,7 +29,7 @@ public class CarRenderer extends EntityRenderer<CarEntity, CarRenderState> {
 	public CarRenderer(EntityRendererProvider.Context context) {
 		super(context);
 		this.model = new HypercarModel(context.bakeLayer(HypercarModel.LAYER));
-		this.shadowRadius = 0.8f;
+		this.shadowRadius = 1.6f;
 	}
 
 	@Override
@@ -51,6 +51,8 @@ public class CarRenderer extends EntityRenderer<CarEntity, CarRenderState> {
 		poseStack.mulPose(Axis.YP.rotationDegrees(180.0f - state.carYaw));
 		poseStack.scale(-1.0f, -1.0f, 1.0f);
 		poseStack.translate(0.0f, -1.501f, 0.0f);
+		// shift the model forward so the cockpit (driver seat) sits on the entity origin
+		poseStack.translate(0.0f, 0.0f, -HypercarModel.COCKPIT_Z_BLOCKS);
 
 		this.model.setupAnim(state);
 		collector.submitModel(
