@@ -13,6 +13,9 @@ import net.minecraft.world.item.Item;
 
 public final class ModItems {
 	public static final Map<CarType, Item> CAR_ITEMS = new EnumMap<>(CarType.class);
+    public static final Item GAS_CAN = registerSimple("gas_can");
+    public static final Item NITRO_CAN = registerSimple("nitro_can");
+    private static Item registerSimple(String name) { ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, CarMod.id(name)); return Registry.register(BuiltInRegistries.ITEM, key, new Item(new Item.Properties().setId(key))); }
 
 	private ModItems() {}
 
