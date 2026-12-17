@@ -1,4 +1,7 @@
 {
   "entity.carmod.car": "Car",
-  "item.carmod.hypercar": "Hypercar"
+  "item.carmod.hypercar": "Hypercar",
+  "item.carmod.gas_can": "Gas Can",
+  "item.carmod.nitro_can": "Nitro Canister",
+  "subtitles.carmod.horn": "Car horn honks"
 }

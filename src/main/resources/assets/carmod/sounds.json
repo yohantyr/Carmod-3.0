@@ -1,0 +1,11 @@
+{
+  "horn": {
+    "subtitle": "subtitles.carmod.horn",
+    "sounds": [
+      {
+        "name": "carmod:horn",
+        "volume": 1.0
+      }
+    ]
+  }
+}
